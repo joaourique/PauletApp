@@ -1,0 +1,525 @@
+<!-- FILE: index.html -->
+<!doctype html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Clube de Futebol Pauleta — App</title>
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#0b6623" />
+
+  <!-- Simple styling (inline to keep deployment tiny) -->
+  <style>
+    :root{--green:#0b6623;--muted:#f3f4f6}
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;margin:0;background:#fff;color:#111}
+    header{background:linear-gradient(90deg,var(--green),#07612b);color:white;padding:14px 16px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:10}
+    header img{height:48px;width:48px;border-radius:6px;object-fit:cover}
+    header h1{font-size:18px;margin:0}
+    .container{padding:16px;max-width:980px;margin:0 auto}
+    .card{border:1px solid #e6e6e6;border-radius:10px;padding:12px;margin-bottom:12px;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,0.03)}
+    label{display:block;font-weight:600;margin:8px 0 4px}
+    input,select,textarea{width:100%;padding:8px;border-radius:6px;border:1px solid #ddd}
+    .row{display:flex;gap:10px}
+    .row > *{flex:1}
+    button{background:var(--green);color:white;padding:8px 12px;border:0;border-radius:8px;cursor:pointer}
+    small{color:#666}
+    table{width:100%;border-collapse:collapse;margin-top:8px}
+    th,td{padding:8px;border-bottom:1px solid #eee;text-align:left}
+    .actions{display:flex;gap:8px;flex-wrap:wrap}
+    .topbar-right{margin-left:auto;display:flex;gap:8px;align-items:center}
+    .logo-input{display:flex;gap:8px;align-items:center}
+    .sticky-top{position:sticky;top:64px}
+    footer{padding:12px;text-align:center;color:#666;font-size:13px}
+    @media(min-width:800px){.row{gap:14px}}
+  </style>
+
+  <!-- External libraries (for export + firestore + auth + storage) -->
+  <!-- SheetJS (XLSX) -->
+  <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+  <!-- jsPDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/3.0.3/jspdf.umd.min.js"></script>
+  <!-- Firebase modular SDK via CDN (change version if needed) -->
+  <script type="module">
+    // NOTE: Replace the version numbers below if needed. These are modern modular imports.
+  </script>
+</head>
+<body>
+  <header>
+    <img id="club-logo" src="https://via.placeholder.com/96x96.png?text=CF+P" alt="Logo Clube" />
+    <div>
+      <h1>Clube de Futebol Pauleta</h1>
+      <small id="top-game-summary">Carregue um jogo ou crie um novo.</small>
+    </div>
+    <div class="topbar-right">
+      <div id="user-area" style="color:white"></div>
+      <button id="btn-login">Entrar</button>
+      <button id="btn-logout" style="display:none;background:#b91c1c">Sair</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Game data (top of app) -->
+    <section class="card" id="game-card">
+      <h2>Dados do Jogo (sempre no topo)</h2>
+      <div class="row">
+        <div>
+          <label>Data</label>
+          <input type="date" id="game-date" />
+        </div>
+        <div>
+          <label>Hora</label>
+          <input type="time" id="game-time" />
+        </div>
+        <div>
+          <label>Local</label>
+          <input type="text" id="game-location" placeholder="P.ex.: Campo Municipal" />
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label>Equipa adversária</label>
+          <input id="game-opponent" placeholder="Nome da equipa adversária" />
+        </div>
+        <div>
+          <label>Resultado (nosso - adversário)</label>
+          <div class="row">
+            <input id="game-our-goals" type="number" min="0" value="0" />
+            <input id="game-opp-goals" type="number" min="0" value="0" />
+          </div>
+        </div>
+        <div>
+          <label>Logótipo (URL)</label>
+          <div class="logo-input">
+            <input id="logo-url" placeholder="Cole URL da imagem (opcional)" />
+            <button id="btn-set-logo" type="button">Definir</button>
+          </div>
+          <small>Também pode usar o upload de imagem (Storage) mais abaixo.</small>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:8px;align-items:center">
+        <button id="btn-new-game">Criar/Guardar Jogo</button>
+        <button id="btn-save-result">Atualizar Resultado</button>
+        <div class="actions" style="margin-left:auto">
+          <button id="btn-export-xlsx">Exportar Excel</button>
+          <button id="btn-export-pdf">Exportar PDF</button>
+          <button id="btn-upload-logo">Upload Logo</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Players management -->
+    <section class="card">
+      <h2>Atletas do Clube</h2>
+      <div style="display:flex;gap:8px;align-items:center">
+        <input id="player-name" placeholder="Nome do atleta" />
+        <select id="player-position">
+          <option value="GR">GR</option>
+          <option value="DD">DD</option>
+          <option value="DE">DE</option>
+          <option value="MD">MD</option>
+          <option value="MC">MC</option>
+          <option value="ME">ME</option>
+          <option value="A">A</option>
+        </select>
+        <input id="player-goals" type="number" min="0" value="0" style="width:80px" />
+        <input id="player-min1" type="number" min="0" max="45" placeholder="Min 1ª parte" style="width:120px" />
+        <input id="player-min2" type="number" min="0" max="45" placeholder="Min 2ª parte" style="width:120px" />
+        <button id="btn-add-player">Adicionar</button>
+      </div>
+
+      <table id="players-table" style="margin-top:10px">
+        <thead><tr><th>Nome</th><th>Posição</th><th>Golos</th><th>1ª Parte</th><th>2ª Parte</th><th>Total</th><th>Ações</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </section>
+
+    <!-- History -->
+    <section class="card">
+      <h2>Histórico de Jogos</h2>
+      <div id="games-list">Carregando jogos...</div>
+    </section>
+
+    <footer>App simples PWA — Clube de Futebol Pauleta</footer>
+  </main>
+
+  <!-- Authentication modal (simple) -->
+  <div id="auth-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);align-items:center;justify-content:center">
+    <div style="background:white;padding:16px;border-radius:8px;min-width:320px;max-width:420px">
+      <h3>Entrar / Registar</h3>
+      <label>Email</label>
+      <input id="auth-email" placeholder="joaourique@gmail.com" />
+      <label>Palavra-passe</label>
+      <input id="auth-pass" type="password" />
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <button id="auth-signin">Iniciar Sessão</button>
+        <button id="auth-signup">Registar (apenas admin)</button>
+        <button id="auth-close" style="background:#ccc;color:#111">Fechar</button>
+      </div>
+      <small>Recomendo criar apenas um utilizador administrador (ex.: secretaria@clubepauleta.pt).</small>
+    </div>
+  </div>
+
+  <!-- Main script: modular Firebase + app logic -->
+  <script type="module">
+  // ------------------------------
+  // IMPORTS (Firebase modular SDK via CDN)
+  // ------------------------------
+  import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.3.0/firebase-app.js';
+  import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/12.3.0/firebase-auth.js';
+  import { getFirestore, collection, addDoc, doc, setDoc, updateDoc, getDoc, getDocs, query, where, orderBy, serverTimestamp } from 'https://www.gstatic.com/firebasejs/12.3.0/firebase-firestore.js';
+  import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from 'https://www.gstatic.com/firebasejs/12.3.0/firebase-storage.js';
+
+  // ------------------------------
+  // FIREBASE CONFIG: substitute with YOUR project config (from Firebase Console -> Add app -> Web app)
+  // ------------------------------
+  const firebaseConfig = {
+  apiKey: "AIzaSyDNnepMCoRvrE03eqEGsie9xSy3jvxt-vo",
+  authDomain: "cf-pauleta.firebaseapp.com",
+  projectId: "cf-pauleta",
+  storageBucket: "cf-pauleta.firebasestorage.app",
+  messagingSenderId: "652176223034",
+  appId: "1:652176223034:web:08296cec3322e6d6b27e03"
+};
+
+  // Initialize
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+  const storage = getStorage(app);
+
+  // ------------------------------
+  // UI helpers
+  // ------------------------------
+  const $ = id => document.getElementById(id);
+  const playersTbody = document.querySelector('#players-table tbody');
+  const gamesList = $('games-list');
+  let currentGameId = null;
+  let currentPlayers = []; // local mirror before saving
+
+  // Update header summary
+  function updateTopSummary() {
+    const date = $('game-date').value;
+    const time = $('game-time').value;
+    const loc = $('game-location').value;
+    const opp = $('game-opponent').value || '—';
+    const our = $('game-our-goals').value || 0;
+    const oppg = $('game-opp-goals').value || 0;
+    $('top-game-summary').textContent = `${date || 'Data não definida'} ${time || ''} · ${loc || 'Local não definido'} · vs ${opp} · ${our}‑${oppg}`;
+  }
+
+  // ------------------------------
+  // Auth UI
+  // ------------------------------
+  $('btn-login').addEventListener('click', ()=> $('auth-modal').style.display='flex');
+  $('auth-close').addEventListener('click', ()=> $('auth-modal').style.display='none');
+
+  $('auth-signup').addEventListener('click', async ()=>{
+    try{
+      const email = $('auth-email').value;
+      const pass = $('auth-pass').value;
+      if(!email||!pass){alert('Preencha email e palavra-passe.');return}
+      await createUserWithEmailAndPassword(auth,email,pass);
+      alert('Conta criada. Use Iniciar Sessão.');
+    }catch(err){alert('Erro: '+err.message)}
+  });
+
+  $('auth-signin').addEventListener('click', async ()=>{
+    try{
+      const email = $('auth-email').value;
+      const pass = $('auth-pass').value;
+      await signInWithEmailAndPassword(auth,email,pass);
+      $('auth-modal').style.display='none';
+    }catch(err){alert('Erro: '+err.message)}
+  });
+
+  $('btn-logout').addEventListener('click', async ()=>{ await signOut(auth); });
+
+  onAuthStateChanged(auth, user=>{
+    if(user){
+      $('user-area').textContent = user.email;
+      $('btn-login').style.display='none';
+      $('btn-logout').style.display='inline-block';
+    } else {
+      $('user-area').textContent = '';
+      $('btn-login').style.display='inline-block';
+      $('btn-logout').style.display='none';
+    }
+  });
+
+  // ------------------------------
+  // Game & Players functions
+  // ------------------------------
+  $('btn-new-game').addEventListener('click', createOrUpdateGame);
+  $('btn-save-result').addEventListener('click', saveResultOnly);
+  $('btn-add-player').addEventListener('click', addPlayerLocal);
+  $('btn-export-xlsx').addEventListener('click', ()=>{ if(!currentGameId) return alert('Abra/Guarde um jogo primeiro.'); exportGameToExcel(currentGameId); });
+  $('btn-export-pdf').addEventListener('click', ()=>{ if(!currentGameId) return alert('Abra/Guarde um jogo primeiro.'); exportGameToPDF(currentGameId); });
+  $('btn-set-logo').addEventListener('click', ()=>{ const url = $('logo-url').value.trim(); if(url) {$('club-logo').src=url;}});
+  $('btn-upload-logo').addEventListener('click', uploadLogoFile);
+
+  async function createOrUpdateGame(){
+    updateTopSummary();
+    const date = $('game-date').value;
+    const time = $('game-time').value;
+    const location = $('game-location').value;
+    const opponent = $('game-opponent').value;
+    const ourGoals = parseInt($('game-our-goals').value||0);
+    const oppGoals = parseInt($('game-opp-goals').value||0);
+    const logo = $('club-logo').src;
+
+    if(!date){return alert('Defina a data do jogo.')}
+    if(!auth.currentUser){return alert('É preciso iniciar sessão para gravar.');}
+
+    try{
+      if(!currentGameId){
+        // create
+        const docRef = await addDoc(collection(db,'games'),{
+          date: date,
+          time: time || '',
+          location: location || '',
+          opponent: opponent || '',
+          ourGoals: ourGoals,
+          oppGoals: oppGoals,
+          clubName: 'Clube de Futebol Pauleta',
+          clubLogo: logo || '',
+          createdAt: serverTimestamp()
+        });
+        currentGameId = docRef.id;
+        alert('Jogo criado e guardado. ID: '+currentGameId);
+      } else {
+        const dRef = doc(db,'games',currentGameId);
+        await updateDoc(dRef,{ date, time, location, opponent, ourGoals, oppGoals, clubLogo: logo });
+        alert('Jogo actualizado.');
+      }
+      // save local players to subcollection
+      if(currentPlayers.length) await savePlayersToGame(currentGameId);
+      loadGamesList();
+    }catch(err){console.error(err);alert('Erro ao criar/actualizar jogo: '+err.message)}
+  }
+
+  async function savePlayersToGame(gameId){
+    if(!gameId) return;
+    // For simplicity overwrite: add or replace documents named by timestamp+name
+    for(const p of currentPlayers){
+      try{
+        const pRef = doc(collection(db,`games/${gameId}/players`));
+        await setDoc(pRef,p);
+      }catch(err){console.error('player save',err)}
+    }
+  }
+
+  async function saveResultOnly(){
+    if(!currentGameId) return alert('Abra/Guarde um jogo primeiro.');
+    const ourGoals = parseInt($('game-our-goals').value||0);
+    const oppGoals = parseInt($('game-opp-goals').value||0);
+    try{ await updateDoc(doc(db,'games',currentGameId),{ ourGoals, oppGoals }); alert('Resultado actualizado.'); loadGamesList(); }
+    catch(err){alert('Erro: '+err.message)}
+  }
+
+  function addPlayerLocal(){
+    const name = $('player-name').value.trim();
+    const pos = $('player-position').value;
+    const goals = parseInt($('player-goals').value||0);
+    const min1 = parseInt($('player-min1').value||0);
+    const min2 = parseInt($('player-min2').value||0);
+    if(!name) return alert('Defina o nome do atleta.');
+    const total = (isNaN(min1)?0:min1) + (isNaN(min2)?0:min2);
+    const player = { name, position: pos, goals, min1: min1||0, min2: min2||0, total };
+    currentPlayers.push(player);
+    renderPlayers();
+    // clear inputs
+    $('player-name').value=''; $('player-goals').value=0; $('player-min1').value=''; $('player-min2').value='';
+  }
+
+  function renderPlayers(){
+    playersTbody.innerHTML='';
+    currentPlayers.forEach((p,idx)=>{
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${p.name}</td><td>${p.position}</td><td>${p.goals}</td><td>${p.min1}</td><td>${p.min2}</td><td>${p.total}</td><td><button data-i='${idx}' class='del'>Remover</button></td>`;
+      playersTbody.appendChild(tr);
+    });
+    playersTbody.querySelectorAll('.del').forEach(btn=>btn.addEventListener('click', (e)=>{ const i = parseInt(e.target.dataset.i); currentPlayers.splice(i,1); renderPlayers(); }))
+  }
+
+  // ------------------------------
+  // Games history
+  // ------------------------------
+  async function loadGamesList(){
+    gamesList.innerHTML = 'A carregar...';
+    try{
+      const q = query(collection(db,'games'), orderBy('createdAt','desc'));
+      const snap = await getDocs(q);
+      if(snap.empty){ gamesList.innerHTML = '<small>Nenhum jogo guardado.</small>'; return }
+      const ul = document.createElement('div');
+      snap.forEach(docSnap=>{
+        const d = docSnap.data();
+        const el = document.createElement('div');
+        el.style.padding='8px 0';
+        el.innerHTML = `<strong>${d.date} ${d.time || ''}</strong> · vs ${d.opponent || '—'} · ${d.ourGoals || 0}-${d.oppGoals || 0} <button data-id='${docSnap.id}'>Abrir</button>`;
+        el.querySelector('button').addEventListener('click', ()=> loadGame(docSnap.id));
+        ul.appendChild(el);
+      });
+      gamesList.innerHTML=''; gamesList.appendChild(ul);
+    }catch(err){console.error(err); gamesList.innerHTML = 'Erro ao carregar: '+err.message}
+  }
+
+  async function loadGame(gameId){
+    try{
+      const docSnap = await getDoc(doc(db,'games',gameId));
+      if(!docSnap.exists()){ alert('Jogo não encontrado'); return }
+      const d = docSnap.data();
+      currentGameId = gameId;
+      $('game-date').value = d.date;
+      $('game-time').value = d.time || '';
+      $('game-location').value = d.location || '';
+      $('game-opponent').value = d.opponent || '';
+      $('game-our-goals').value = d.ourGoals || 0;
+      $('game-opp-goals').value = d.oppGoals || 0;
+      if(d.clubLogo) $('club-logo').src = d.clubLogo;
+      // load players
+      const plSnap = await getDocs(collection(db,`games/${gameId}/players`));
+      currentPlayers = [];
+      plSnap.forEach(p=> currentPlayers.push(p.data()));
+      renderPlayers();
+      updateTopSummary();
+      window.scrollTo({top:0,behavior:'smooth'});
+    }catch(err){console.error(err);alert('Erro ao carregar jogo: '+err.message)}
+  }
+
+  // ------------------------------
+  // Export functions
+  // ------------------------------
+  async function exportGameToExcel(gameId){
+    const gdoc = await getDoc(doc(db,'games',gameId));
+    if(!gdoc.exists()) return alert('Jogo não encontrado');
+    const gd = gdoc.data();
+    const plSnap = await getDocs(collection(db,`games/${gameId}/players`));
+    const players = plSnap.docs.map(d=>d.data());
+
+    // Create workbook
+    const wb = XLSX.utils.book_new();
+    // Meta sheet
+    const meta = [ ['Clube','Clube de Futebol Pauleta'], ['Data',gd.date], ['Hora',gd.time || ''], ['Local',gd.location || ''], ['Adversário',gd.opponent || ''], ['Resultado', `${gd.ourGoals || 0} - ${gd.oppGoals || 0}`] ];
+    const wsMeta = XLSX.utils.aoa_to_sheet(meta);
+    XLSX.utils.book_append_sheet(wb, wsMeta, 'Resumo');
+
+    // Players sheet
+    const rows = [['Nome','Posição','Golos','1ª Parte','2ª Parte','Total']];
+    players.forEach(p=> rows.push([p.name,p.position,p.goals,p.min1,p.min2,p.total]));
+    const wsPlayers = XLSX.utils.aoa_to_sheet(rows);
+    XLSX.utils.book_append_sheet(wb, wsPlayers, 'Atletas');
+
+    // Export
+    XLSX.writeFile(wb, `Jogo_${gd.date.replace(/-/g,'')}_${gd.opponent || 'adversario'}.xlsx`);
+  }
+
+  async function exportGameToPDF(gameId){
+    const { jsPDF } = window.jspdf;
+    const gdoc = await getDoc(doc(db,'games',gameId));
+    if(!gdoc.exists()) return alert('Jogo não encontrado');
+    const gd = gdoc.data();
+    const plSnap = await getDocs(collection(db,`games/${gameId}/players`));
+    const players = plSnap.docs.map(d=>d.data());
+
+    const docPDF = new jsPDF();
+    docPDF.setFontSize(14); docPDF.text('Clube de Futebol Pauleta',14,16);
+    docPDF.setFontSize(11); docPDF.text(`Data: ${gd.date}  Hora: ${gd.time || ''}`,14,26);
+    docPDF.text(`Local: ${gd.location || ''}`,14,33);
+    docPDF.text(`Adversário: ${gd.opponent || ''}`,14,40);
+    docPDF.text(`Resultado: ${gd.ourGoals || 0} - ${gd.oppGoals || 0}`,14,47);
+
+    // Table header
+    let y = 58;
+    docPDF.setFontSize(10);
+    docPDF.text('Nome',14,y); docPDF.text('Pos',80,y); docPDF.text('Golos',110,y); docPDF.text('1ª',136,y); docPDF.text('2ª',154,y); docPDF.text('Tot',170,y);
+    y += 6;
+    players.forEach(p=>{
+      if(y>270){ docPDF.addPage(); y=20; }
+      docPDF.text(p.name,14,y); docPDF.text(String(p.position),80,y); docPDF.text(String(p.goals),110,y); docPDF.text(String(p.min1),136,y); docPDF.text(String(p.min2),154,y); docPDF.text(String(p.total),170,y);
+      y += 6;
+    });
+
+    docPDF.save(`Jogo_${gd.date.replace(/-/g,'')}_${gd.opponent || 'adversario'}.pdf`);
+  }
+
+  // ------------------------------
+  // Logo upload to Firebase Storage (optional)
+  // ------------------------------
+  async function uploadLogoFile(){
+    if(!auth.currentUser) return alert('Inicie sessão para fazer upload.');
+    const input = document.createElement('input'); input.type='file'; input.accept='image/*';
+    input.onchange = async ()=>{
+      const file = input.files[0]; if(!file) return;
+      const path = `logos/${Date.now()}_${file.name}`;
+      const sref = storageRef(storage,path);
+      try{
+        const snap = await uploadBytes(sref,file);
+        const url = await getDownloadURL(snap.ref);
+        $('club-logo').src = url; alert('Upload concluído. Não se esqueça de guardar o jogo para fixar o URL.');
+      }catch(err){alert('Erro upload: '+err.message)}
+    };
+    input.click();
+  }
+
+  // ------------------------------
+  // PWA: register service worker
+  // ------------------------------
+  if('serviceWorker' in navigator){ navigator.serviceWorker.register('/service-worker.js').catch(e=>console.warn('SW reg failed',e)); }
+
+  // ------------------------------
+  // Init
+  // ------------------------------
+  document.querySelectorAll('input,select').forEach(el=> el.addEventListener('change', updateTopSummary));
+  loadGamesList();
+
+  </script>
+
+</body>
+</html>
+
+
+<!-- FILE: manifest.json -->
+{
+  "name": "Clube de Futebol Pauleta",
+  "short_name": "CF Pauleta",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0b6623",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
+
+
+<!-- FILE: service-worker.js -->
+// Very small service worker: caches shell and serves from cache (basic PWA)
+const CACHE_NAME = 'cf-pauleta-v1';
+const OFFLINE_URLS = [ '/', '/index.html' ];
+self.addEventListener('install', event => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then(cache => cache.addAll(OFFLINE_URLS))
+  );
+});
+self.addEventListener('fetch', event => {
+  event.respondWith(
+    caches.match(event.request).then(resp => resp || fetch(event.request))
+  );
+});
+
+
+<!-- FILE: firebase.rules -->
+// Suggested Firestore security rules: allow read to everyone, but writes only for authenticated admin email
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read: if true;
+      allow write: if request.auth != null && request.auth.token.email == "admin@clubepauleta.pt";
+    }
+  }
+}
+
+
+<!-- END OF PROJECT FILES -->
