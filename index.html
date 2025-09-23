@@ -3,21 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Clube de Futebol Pauleta</title>
-  <link rel="manifest" href="manifest.json">
-<script>
-  if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("service-worker.js");
-  }
-</script>
-
+  <title>Clube de Futebol Pauleta - Ficha de Jogo</title>
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
   <style>
     :root {
       --primary: #0b1a4a;   /* Azul escuro */
       --secondary: #7b1c2d; /* Vermelho vinho */
-      --light: #ffffff;     /* Branco */
-      --muted: #f3f4f6;     /* Cinza claro */
+      --light: #ffffff;
+      --muted: #f3f4f6;
     }
 
     body {
@@ -37,13 +30,13 @@
 
     header h1 {
       margin: 0;
-      font-size: 24px;
+      font-size: 22px;
       font-weight: 700;
     }
 
     main {
       padding: 20px;
-      max-width: 900px;
+      max-width: 1000px;
       margin: auto;
     }
 
@@ -51,33 +44,61 @@
       background: var(--light);
       padding: 16px;
       margin-bottom: 20px;
-      border-radius: 16px;
+      border-radius: 12px;
       box-shadow: 0 4px 8px rgba(0,0,0,0.1);
     }
 
     h2 {
       margin-top: 0;
-      color: var(--primary);
-      font-size: 20px;
+      color: var(--secondary);
       border-bottom: 2px solid var(--secondary);
       padding-bottom: 6px;
     }
 
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    label {
+      flex: 1;
+      min-width: 120px;
+      font-size: 14px;
+    }
+
     input, select {
       width: 100%;
-      padding: 8px;
-      margin: 6px 0 12px 0;
+      padding: 6px;
+      margin-top: 4px;
       border: 1px solid #ccc;
-      border-radius: 8px;
+      border-radius: 6px;
       font-size: 14px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      font-size: 14px;
+    }
+
+    table, th, td {
+      border: 1px solid #ccc;
+    }
+
+    th, td {
+      padding: 6px;
+      text-align: center;
     }
 
     button {
       background: var(--primary);
       color: var(--light);
-      padding: 10px 16px;
+      padding: 8px 14px;
       border: none;
-      border-radius: 12px;
+      border-radius: 8px;
       font-weight: 600;
       cursor: pointer;
       transition: 0.2s;
@@ -88,25 +109,10 @@
       transform: scale(1.05);
     }
 
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      margin-top: 12px;
-    }
-
-    table, th, td {
-      border: 1px solid #ccc;
-    }
-
-    th, td {
-      padding: 8px;
-      text-align: center;
-    }
-
     .actions {
       margin-top: 16px;
       display: flex;
-      gap: 10px;
+      gap: 12px;
       flex-wrap: wrap;
     }
   </style>
@@ -114,155 +120,151 @@
 <body>
   <header>
     <h1>Clube de Futebol Pauleta</h1>
-    <p>App de registo de jogos e estatísticas</p>
+    <p>Ficha de Jogo</p>
   </header>
 
   <main>
-    <!-- Dados do Jogo -->
+    <!-- Cabeçalho -->
     <section>
-      <h2>Dados do Jogo</h2>
-      <label>Data: <input type="date" id="dataJogo"></label>
-      <label>Hora: <input type="time" id="horaJogo"></label>
-      <label>Local: <input type="text" id="localJogo"></label>
-      <label>Equipa Adversária: <input type="text" id="adversario"></label>
-      <label>Resultado: <input type="text" id="resultado"></label>
-      <button onclick="guardarJogo()">Guardar Jogo</button>
+      <h2>Informações do Jogo</h2>
+      <div class="row">
+        <label>Época <input type="text"></label>
+        <label>Jogo nº <input type="number"></label>
+        <label>Prova <input type="text"></label>
+      </div>
+      <div class="row">
+        <label>Equipa <input type="text" value="Clube de Futebol Pauleta"></label>
+        <label>Adversário <input type="text"></label>
+      </div>
+      <div class="row">
+        <label>Local <input type="text"></label>
+        <label>Data <input type="date"></label>
+        <label>Hora <input type="time"></label>
+      </div>
+      <div class="row">
+        <label>Treinador <input type="text"></label>
+        <label>Diretor <input type="text"></label>
+      </div>
     </section>
 
-    <!-- Jogadores -->
+    <!-- 1ª Parte -->
     <section>
-      <h2>Registo de Jogadores</h2>
-      <label>Nome: <input type="text" id="nomeJogador"></label>
-      <label>Posição: 
-        <select id="posicaoJogador">
-          <option value="GR">GR</option>
-          <option value="DD">DD</option>
-          <option value="DE">DE</option>
-          <option value="MD">MD</option>
-          <option value="MC">MC</option>
-          <option value="ME">ME</option>
-          <option value="A">A</option>
-        </select>
-      </label>
-      <label>Golos: <input type="number" id="golosJogador"></label>
-      <label>Tempo 1ª Parte (min): <input type="number" id="tempo1"></label>
-      <label>Tempo 2ª Parte (min): <input type="number" id="tempo2"></label>
-      <button onclick="adicionarJogador()">Adicionar Jogador</button>
-
-      <table id="tabelaJogadores">
+      <h2>1ª Parte</h2>
+      <label>Resultado Parcial <input type="text"></label>
+      <table>
         <thead>
           <tr>
-            <th>Nome</th>
-            <th>Posição</th>
-            <th>Golos</th>
-            <th>1ª Parte</th>
-            <th>2ª Parte</th>
-            <th>Total</th>
+            <th>Nº</th><th>Nome</th><th>Posição</th><th>Titular</th>
+            <th>Entrada</th><th>Saída</th><th>Tempo</th><th>Golos</th>
           </tr>
         </thead>
-        <tbody></tbody>
+        <tbody>
+          <!-- 11 linhas fixas -->
+          <!-- repete 11x -->
+          ${Array(11).fill(0).map(() => `
+          <tr>
+            <td><input type="number"></td>
+            <td><input type="text"></td>
+            <td>
+              <select>
+                <option></option><option>GR</option><option>DD</option><option>DE</option>
+                <option>MD</option><option>MC</option><option>ME</option><option>A</option>
+              </select>
+            </td>
+            <td><input type="checkbox"></td>
+            <td><input type="number"></td>
+            <td><input type="number"></td>
+            <td><input type="number"></td>
+            <td><input type="number"></td>
+          </tr>`).join('')}
+        </tbody>
       </table>
     </section>
 
-    <!-- Histórico -->
+    <!-- 2ª Parte -->
     <section>
-      <h2>Histórico de Jogos</h2>
-      <div id="historico"></div>
-      <div class="actions">
-        <button onclick="exportarExcel()">Exportar Excel</button>
-        <button onclick="exportarPDF()">Exportar PDF</button>
+      <h2>2ª Parte</h2>
+      <label>Resultado Parcial <input type="text"></label>
+      <table>
+        <thead>
+          <tr>
+            <th>Nº</th><th>Nome</th><th>Posição</th><th>Titular</th>
+            <th>Entrada</th><th>Saída</th><th>Tempo</th><th>Golos</th>
+          </tr>
+        </thead>
+        <tbody>
+          <!-- 11 linhas fixas -->
+          ${Array(11).fill(0).map(() => `
+          <tr>
+            <td><input type="number"></td>
+            <td><input type="text"></td>
+            <td>
+              <select>
+                <option></option><option>GR</option><option>DD</option><option>DE</option>
+                <option>MD</option><option>MC</option><option>ME</option><option>A</option>
+              </select>
+            </td>
+            <td><input type="checkbox"></td>
+            <td><input type="number"></td>
+            <td><input type="number"></td>
+            <td><input type="number"></td>
+            <td><input type="number"></td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </section>
+
+    <!-- Resultado Final -->
+    <section>
+      <h2>Resultado Final</h2>
+      <div class="row">
+        <label>Clube de Futebol Pauleta <input type="number"></label>
+        <label>Adversário <input type="number"></label>
       </div>
+    </section>
+
+    <!-- Ações -->
+    <section class="actions">
+      <button onclick="exportarExcel()">Exportar Excel</button>
+      <button onclick="exportarPDF()">Exportar PDF</button>
     </section>
   </main>
 
-  <!-- Bibliotecas para exportação -->
+  <!-- Bibliotecas -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
   <script>
-    let jogadores = [];
-    let historico = [];
-
-    function guardarJogo() {
-      const jogo = {
-        data: document.getElementById("dataJogo").value,
-        hora: document.getElementById("horaJogo").value,
-        local: document.getElementById("localJogo").value,
-        adversario: document.getElementById("adversario").value,
-        resultado: document.getElementById("resultado").value,
-        jogadores: [...jogadores]
-      };
-      historico.push(jogo);
-      jogadores = [];
-      atualizarTabela();
-      atualizarHistorico();
-      alert("Jogo guardado!");
-    }
-
-    function adicionarJogador() {
-      const nome = document.getElementById("nomeJogador").value;
-      const posicao = document.getElementById("posicaoJogador").value;
-      const golos = parseInt(document.getElementById("golosJogador").value) || 0;
-      const tempo1 = parseInt(document.getElementById("tempo1").value) || 0;
-      const tempo2 = parseInt(document.getElementById("tempo2").value) || 0;
-
-      jogadores.push({ nome, posicao, golos, tempo1, tempo2 });
-      atualizarTabela();
-    }
-
-    function atualizarTabela() {
-      const tbody = document.getElementById("tabelaJogadores").querySelector("tbody");
-      tbody.innerHTML = "";
-      jogadores.forEach(j => {
-        const row = `<tr>
-          <td>${j.nome}</td>
-          <td>${j.posicao}</td>
-          <td>${j.golos}</td>
-          <td>${j.tempo1}</td>
-          <td>${j.tempo2}</td>
-          <td>${j.tempo1 + j.tempo2}</td>
-        </tr>`;
-        tbody.innerHTML += row;
-      });
-    }
-
-    function atualizarHistorico() {
-      const div = document.getElementById("historico");
-      div.innerHTML = "";
-      historico.forEach((jogo, i) => {
-        const item = document.createElement("div");
-        item.innerHTML = `<strong>Jogo ${i+1}:</strong> ${jogo.data} ${jogo.hora} - ${jogo.local} vs ${jogo.adversario} (${jogo.resultado})`;
-        div.appendChild(item);
-      });
-    }
-
     function exportarExcel() {
-      const ws = XLSX.utils.json_to_sheet(jogadores.map(j => ({
-        Nome: j.nome,
-        Posição: j.posicao,
-        Golos: j.golos,
-        "1ª Parte": j.tempo1,
-        "2ª Parte": j.tempo2,
-        Total: j.tempo1 + j.tempo2
-      })));
       const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, "Jogadores");
-      XLSX.writeFile(wb, "estatisticas.xlsx");
+      document.querySelectorAll("table").forEach((table, idx) => {
+        const rows = [];
+        table.querySelectorAll("tr").forEach(tr => {
+          const row = [];
+          tr.querySelectorAll("input, select").forEach(cell => {
+            if (cell.type === "checkbox") row.push(cell.checked ? "X" : "");
+            else row.push(cell.value);
+          });
+          rows.push(row);
+        });
+        const ws = XLSX.utils.aoa_to_sheet(rows);
+        XLSX.utils.book_append_sheet(wb, ws, "Parte" + (idx+1));
+      });
+      XLSX.writeFile(wb, "ficha_jogo.xlsx");
     }
 
     function exportarPDF() {
       const { jsPDF } = window.jspdf;
       const doc = new jsPDF();
       doc.setFontSize(14);
-      doc.text("Estatísticas do Jogo", 10, 10);
-
+      doc.text("Ficha de Jogo - Clube de Futebol Pauleta", 10, 10);
+      doc.setFontSize(10);
       let y = 20;
-      jogadores.forEach(j => {
-        doc.text(`${j.nome} (${j.posicao}) - Golos: ${j.golos}, Tempo: ${j.tempo1 + j.tempo2} min`, 10, y);
-        y += 10;
+      document.querySelectorAll("section").forEach(sec => {
+        doc.text(sec.querySelector("h2").textContent, 10, y);
+        y += 8;
       });
-
-      doc.save("estatisticas.pdf");
+      doc.save("ficha_jogo.pdf");
     }
   </script>
 </body>
